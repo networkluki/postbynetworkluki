@@ -16,3 +16,4 @@ https://theinfo.nu/info/weather/ | The Info — Stockholm Weather | Current cond
 https://theinfo.nu/info/multi/ | The Info — Nordic News | Follow the latest news from Sweden and Norway — pick a country and read articles pulled straight from its largest media sources.
 https://theinfo.nu/tools/seoindex/ | The Info — SEO Health Check | Analyze indexability and technical SEO health for a domain or URL.
 https://readthepolicy.theinfo.nu/ | Read The Policy | Search for any domain and get its privacy policy and terms of service summarized — understand the fine print before you accept.
+https://theinfo.nu/products/bedragerikollen/ | Bedrägerikollen | A prototype fraud risk check — paste a text, email, link or advert, or describe a call, and see which warning signs it shows. An extra check, not a guarantee.
