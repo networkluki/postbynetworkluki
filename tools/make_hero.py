@@ -41,8 +41,11 @@ except ModuleNotFoundError:  # pragma: no cover - environment guard
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = ROOT / "static" / "img" / "heroes"
+FULL_DIR = ROOT / "static" / "img" / "full"
 TARGET = (800, 300)  # width x height, landscape banner
 QUALITY = 82
+FULL_MAX_EDGE = 2400  # longest edge of the full-size copy, in pixels
+FULL_QUALITY = 85
 # Match content.py's IMAGE_PATTERN basename: lowercase, digits, dash-separated.
 SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 MAX_SLUG_LENGTH = 80
@@ -60,8 +63,8 @@ def safe_slug(value: str) -> str:
     return slug
 
 
-def build(source: Path, slug: str) -> Path:
-    """Produce static/img/heroes/<slug>.webp from the source photo."""
+def check_source(source: Path) -> None:
+    """Exit with a clear error if the source is missing or too large."""
     if not source.is_file():
         sys.exit(f"Source image not found: {source}")
     size = source.stat().st_size
@@ -71,6 +74,10 @@ def build(source: Path, slug: str) -> Path:
             f"{MAX_SOURCE_BYTES // (1024 * 1024)} MB."
         )
 
+
+def build(source: Path, slug: str) -> Path:
+    """Produce static/img/heroes/<slug>.webp from the source photo."""
+    check_source(source)
     destination = OUTPUT_DIR / f"{slug}.webp"
     try:
         with Image.open(source) as img:
@@ -89,6 +96,23 @@ def build(source: Path, slug: str) -> Path:
     return destination
 
 
+def build_full(source: Path, slug: str) -> Path:
+    """Produce static/img/full/<slug>.webp: the whole image, for the lightbox."""
+    check_source(source)
+    destination = FULL_DIR / f"{slug}.webp"
+    try:
+        with Image.open(source) as img:
+            img = ImageOps.exif_transpose(img)
+            img = img.convert("RGB")  # drop alpha/palette and all metadata
+            # thumbnail() keeps the aspect ratio and never enlarges the image.
+            img.thumbnail((FULL_MAX_EDGE, FULL_MAX_EDGE), Image.Resampling.LANCZOS)
+            FULL_DIR.mkdir(parents=True, exist_ok=True)
+            img.save(destination, format="WEBP", quality=FULL_QUALITY, method=6)
+    except (UnidentifiedImageError, OSError, ValueError) as error:
+        sys.exit(f"Could not process {source}: {error}")
+    return destination
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         description="Create an 800x300 WebP article hero image from a photo.",
@@ -98,11 +122,19 @@ def main(argv: list[str] | None = None) -> None:
         "slug",
         help="Post slug; output is static/img/heroes/<slug>.webp.",
     )
+    parser.add_argument(
+        "--full",
+        type=Path,
+        default=None,
+        help="Image for the full-size lightbox copy (default: the source).",
+    )
     args = parser.parse_args(argv)
 
     slug = safe_slug(args.slug)
     destination = build(args.source, slug)
+    full = build_full(args.full or args.source, slug)
     print(f"Wrote {destination.relative_to(ROOT)}  (800x300 WebP)")
+    print(f"Wrote {full.relative_to(ROOT)}  (full-size WebP for the lightbox)")
     print(f"Add this line to the post front matter:\n    image: {destination.name}")
 
 

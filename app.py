@@ -32,6 +32,8 @@ from content import (
 from mdrender import render_body
 
 BASE_DIR = Path(__file__).resolve().parent
+# Full-size copies of hero images, written by tools/make_hero.py for the lightbox.
+FULL_IMAGE_DIR = BASE_DIR / "static" / "img" / "full"
 # The public origin, used for absolute links in the RSS feed.
 SITE_URL = "https://blog.networkluki.com"
 SECURITY_HEADERS = [
@@ -155,9 +157,18 @@ def article(post: Post) -> bytes:
     hero = ""
     if post.image:
         hero_src = escape(f"/static/img/heroes/{post.image}", quote=True)
+        # The banner links to the full-size copy when one exists, otherwise to
+        # itself. Without JavaScript the link simply opens the image; with it,
+        # static/lightbox.js shows it in an overlay with zoom.
+        full_href = hero_src
+        if (FULL_IMAGE_DIR / post.image).is_file():
+            full_href = escape(f"/static/img/full/{post.image}", quote=True)
         hero = (
+            f'<a class="post-hero-link" href="{full_href}" data-lightbox '
+            'aria-label="Open the image in full size">'
             f'<img class="post-hero" src="{hero_src}" width="800" height="300" '
             f'alt="{escape(post.title, quote=True)}" loading="lazy" decoding="async">'
+            "</a>"
         )
     content = (
         '<article class="article">'

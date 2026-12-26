@@ -103,8 +103,18 @@ uv run python tools/make_hero.py photo.jpg my-post
 ```
 
 `make_hero.py` cover-crops and resizes the photo to exactly 800×300, strips all
-metadata (EXIF/GPS), and writes `static/img/heroes/my-post.webp`. Then reference
-it from the post's front matter and commit both files:
+metadata (EXIF/GPS), and writes `static/img/heroes/my-post.webp`. It also writes
+a full-size copy, `static/img/full/my-post.webp` (original aspect ratio, longest
+edge at most 2400 px). Pass `--full original.png` when the banner was made from a
+padded or edited source but the full-size view should show the original.
+
+On the article page the banner links to the full-size copy (or to itself if
+there is none). `static/lightbox.js` opens it centred over a dark backdrop with
+zoom (wheel, buttons, double-click or double-tap, `+`/`-`/`0`, pinch) and
+dragging when zoomed; Escape or a click on the backdrop closes it. Without
+JavaScript the link just opens the image.
+
+Then reference the image from the post's front matter and commit all three files:
 
 ```
 ---
@@ -112,6 +122,7 @@ title: My post
 category: Articles
 excerpt: ...
 published: 2026-11-13
+published_time: 14:30
 read_time: 4 min
 image: my-post.webp
 ---
@@ -170,6 +181,8 @@ python -m unittest discover -s tests -v
 | `templates/base.html` | page shell |
 | `static/style.css` | styles, copied into the build |
 | `static/img/heroes/` | committed hero images served at `/static/img/heroes/` |
+| `static/img/full/` | full-size hero copies opened by the lightbox |
+| `static/lightbox.js` | the click-to-zoom image viewer for hero images |
 | `CNAME` | custom domain, copied into the build |
 | `tests/` | unittest suite |
 
