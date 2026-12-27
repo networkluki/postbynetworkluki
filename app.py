@@ -167,7 +167,7 @@ def article(post: Post) -> bytes:
             f'<a class="post-hero-link" href="{full_href}" data-lightbox '
             'aria-label="Open the image in full size">'
             f'<img class="post-hero" src="{hero_src}" width="800" height="300" '
-            f'alt="{escape(post.title, quote=True)}" loading="lazy" decoding="async">'
+            f'alt="{escape(post.image_alt or post.title, quote=True)}" loading="lazy" decoding="async">'
             "</a>"
         )
     content = (
@@ -182,7 +182,9 @@ def article(post: Post) -> bytes:
         '<a class="back" href="/blog">← All posts</a>'
         "</article>"
     )
-    return page(f"{post.title} · Post", content, description=post.excerpt)
+    return page(
+        f"{post.title} · Post", content, description=post.description or post.excerpt
+    )
 
 
 def not_found() -> bytes:

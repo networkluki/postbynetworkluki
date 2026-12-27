@@ -17,6 +17,12 @@ turns each block into HTML, supporting the features post authors need:
   (``javascript:``, ``data:``, protocol-relative ``//host``, ...) is left as
   literal text, so a post can never produce a dangerous href. External links get
   ``rel="noopener noreferrer"``.
+* Figures -- a block whose first line is ``![alt](/static/img/posts/name.webp)``
+  becomes a ``<figure>`` with the image; any further lines become the
+  ``<figcaption>``. Only same-site files directly under ``/static/img/posts/``
+  with a slug-style name and an image extension are accepted, so a post can
+  never embed a remote or arbitrary path. The image links to itself with
+  ``data-lightbox`` so static/lightbox.js can open it with zoom.
 
 Everything else is treated as literal text. All text is HTML-escaped *before*
 any markup is inserted, so post content can never inject tags or scripts. This
@@ -55,6 +61,13 @@ _ITALIC = re.compile(r"(?<!\*)\*(?!\*)(?!\s)(.+?)(?<![\s*])\*(?!\*)")
 # A link: '[text](url)'. The text holds no ']' and the url no ')' or space, so
 # the pair is unambiguous. The url is validated against _URL_ALLOWED before use.
 _LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+
+# A figure's first line: '![alt](src)'. The src must be a same-site post image
+# with a safe basename; anything else leaves the block as an ordinary paragraph.
+_FIGURE = re.compile(r"^!\[([^\]]*)\]\(([^)\s]+)\)$")
+_FIGURE_SRC = re.compile(
+    r"^/static/img/posts/[a-z0-9]+(?:-[a-z0-9]+)*\.(?:webp|png|jpg|jpeg)$"
+)
 
 # Absolute schemes we trust for a post-authored href. Checked case-insensitively.
 _ALLOWED_SCHEMES = ("https://", "http://", "mailto:")
@@ -119,8 +132,32 @@ def _list_items(block: str, pattern: re.Pattern[str]) -> list[str] | None:
     return None
 
 
+def _render_figure(block: str) -> str | None:
+    """Return a <figure> for an image block, or None if *block* is not one."""
+    first, _, rest = block.partition("\n")
+    match = _FIGURE.match(first.strip())
+    if match is None or not _FIGURE_SRC.match(match.group(2)):
+        return None
+    alt = escape(match.group(1).strip(), quote=True)
+    src = match.group(2)  # validated above: only [a-z0-9/.-], safe to emit
+    caption = " ".join(line.strip() for line in rest.split("\n") if line.strip())
+    figcaption = f"<figcaption>{render_inline(caption)}</figcaption>" if caption else ""
+    return (
+        '<figure class="post-figure">'
+        f'<a class="post-figure-link" href="{src}" data-lightbox '
+        'aria-label="Open the image in full size">'
+        f'<img src="{src}" alt="{alt}" loading="lazy" decoding="async"></a>'
+        f"{figcaption}</figure>"
+    )
+
+
 def render_block(block: str) -> str:
-    """Render one blank-line-separated block as a heading, list or paragraph."""
+    """Render one blank-line-separated block as a figure, heading, list or
+    paragraph."""
+    figure = _render_figure(block)
+    if figure is not None:
+        return figure
+
     heading = _HEADING.match(block)
     if heading is not None:
         level = len(heading.group(1))

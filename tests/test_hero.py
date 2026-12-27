@@ -44,6 +44,19 @@ class HeroFrontMatterTests(unittest.TestCase):
                 )
                 self.assertEqual(post.image, name)
 
+    def test_image_alt_overrides_the_title_as_alt_text(self):
+        post = parse_post(
+            post_text("image: my-hero.webp\nimage_alt: A described image\n"),
+            "a-post", "a-post.md",
+        )
+        self.assertEqual(post.image_alt, "A described image")
+
+    def test_description_and_image_alt_are_length_limited(self):
+        for name in ("description", "image_alt"):
+            with self.subTest(name=name):
+                with self.assertRaises(PostError):
+                    parse_post(post_text(f"{name}: {'x' * 301}\n"), "a-post", "a-post.md")
+
     def test_unsafe_image_values_are_rejected(self):
         for bad in (
             "../secret.webp",  # traversal
@@ -90,6 +103,26 @@ class HeroRenderTests(ContentDirectoryTestCase):
         write_post_file(self.posts_directory, "with-hero", image="my-hero.webp")
         body = request("/blog/with-hero")["body"].decode()
         self.assertIn('<script src="/static/lightbox.js"></script>', body)
+
+    def test_seo_fields_render_in_meta_and_alt(self):
+        path = self.posts_directory / "seo-post.md"
+        path.write_text(
+            post_text(
+                "image: my-hero.webp\n"
+                "description: Meta text for search engines.\n"
+                "image_alt: Alt text for the banner.\n"
+            ),
+            encoding="utf-8",
+        )
+        body = request("/blog/seo-post")["body"].decode()
+        self.assertIn('<meta name="description" content="Meta text for search engines.">', body)
+        self.assertIn('alt="Alt text for the banner."', body)
+        self.assertIn("<p>Short description.</p>", body)  # excerpt still shown
+
+    def test_excerpt_is_the_meta_description_by_default(self):
+        write_post_file(self.posts_directory, "plain")
+        body = request("/blog/plain")["body"].decode()
+        self.assertRegex(body, r'<meta name="description" content="[^"]+">')
 
     def test_article_has_no_hero_when_image_is_absent(self):
         write_post_file(self.posts_directory, "no-hero")

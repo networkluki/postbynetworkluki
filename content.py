@@ -51,12 +51,16 @@ REQUIRED_FIELDS = (
     "published_time",
     "read_time",
 )
-OPTIONAL_FIELDS = ("legacy_slugs", "image")
+OPTIONAL_FIELDS = ("legacy_slugs", "image", "description", "image_alt")
 ALLOWED_FIELDS = frozenset(REQUIRED_FIELDS + OPTIONAL_FIELDS)
 FIELD_LIMITS = {
     "title": 120,
     "category": 50,
     "excerpt": 300,
+    # Optional SEO overrides: the <meta name="description"> text (defaults to
+    # the excerpt) and the hero image's alt text (defaults to the title).
+    "description": 300,
+    "image_alt": 300,
     "content": 20000,
     "read_time": 20,
 }
@@ -96,6 +100,8 @@ class Post:
     legacy_slugs: tuple[str, ...] = field(default=())
     source: str = ""
     image: str = ""
+    description: str = ""
+    image_alt: str = ""
 
 
 def slugify(value: str) -> str:
@@ -201,6 +207,14 @@ def parse_post(text: str, slug: str, source: str) -> Post:
             f"{source}: image must be a file name like 'my-post.webp' "
             f"(lowercase letters, digits and dashes), not {image!r}"
         )
+    optional_text = {}
+    for name in ("description", "image_alt"):
+        value = fields.get(name, "").strip()
+        if len(value) > FIELD_LIMITS[name]:
+            raise PostError(
+                f"{source}: {name} is longer than {FIELD_LIMITS[name]} characters"
+            )
+        optional_text[name] = value
     return Post(
         slug,
         cleaned["category"],
@@ -217,6 +231,8 @@ def parse_post(text: str, slug: str, source: str) -> Post:
         legacy,
         source,
         image,
+        optional_text["description"],
+        optional_text["image_alt"],
     )
 
 

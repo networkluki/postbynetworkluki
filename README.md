@@ -73,17 +73,23 @@ Second paragraph.
 |---|---|---|---|
 | `title` | yes | 120 chars | |
 | `category` | yes | 50 chars | `Articles` or `Changelog`; sets the section |
-| `excerpt` | yes | 300 chars | listing text and meta description |
+| `excerpt` | yes | 300 chars | listing and article summary; meta description unless `description` is set |
+| `description` | no | 300 chars | SEO meta description, if it should differ from the excerpt |
 | `published` | yes | — | `YYYY-MM-DD`; posts are sorted newest first |
 | `published_time` | yes | — | `HH:MM` (24-hour); shown next to the date |
 | `read_time` | yes | 20 chars | rendered as "4 min read" |
 | `legacy_slugs` | no | — | comma separated; each becomes a redirect page |
 | `image` | no | — | hero image file name, e.g. `my-post.webp`; see below |
+| `image_alt` | no | 300 chars | alt text for the hero image (default: the title) |
 | body | yes | 20000 chars | paragraphs separated by a blank line |
 
-Paragraph breaks are the only formatting. All text is HTML-escaped when
-rendered, so Markdown syntax and raw HTML in a post appear literally rather than
-being interpreted. The file name must be lowercase letters, digits and dashes,
+Bodies support a small Markdown subset (`mdrender.py`): `##` headings, `-`/`1.`
+lists, `**bold**`, `*italic*`, allowlisted `[links](https://...)`, and figures.
+A figure is a block whose first line is `![alt text](/static/img/posts/name.webp)`;
+any further lines in the block become its caption, and the image opens in the
+lightbox. Only files directly under `static/img/posts/` with a slug-style name are
+embedded. All text is HTML-escaped before markup is added, so raw HTML in a post
+appears literally rather than being interpreted. The file name must be lowercase letters, digits and dashes,
 and no two posts may claim the same slug or legacy slug — the build fails
 instead of publishing something ambiguous.
 
@@ -182,6 +188,7 @@ python -m unittest discover -s tests -v
 | `static/style.css` | styles, copied into the build |
 | `static/img/heroes/` | committed hero images served at `/static/img/heroes/` |
 | `static/img/full/` | full-size hero copies opened by the lightbox |
+| `static/img/posts/` | in-article figure images (strip metadata before committing) |
 | `static/lightbox.js` | the click-to-zoom image viewer for hero images |
 | `CNAME` | custom domain, copied into the build |
 | `tests/` | unittest suite |

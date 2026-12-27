@@ -170,6 +170,40 @@ class RenderBlockTests(unittest.TestCase):
         )
 
 
+class FigureTests(unittest.TestCase):
+    def test_image_block_renders_a_figure_with_lightbox_link(self):
+        html = render_block("![A photo](/static/img/posts/my-photo.webp)")
+        self.assertIn('<figure class="post-figure">', html)
+        self.assertIn('<img src="/static/img/posts/my-photo.webp" alt="A photo"', html)
+        self.assertIn('href="/static/img/posts/my-photo.webp" data-lightbox', html)
+        self.assertNotIn("<figcaption>", html)
+
+    def test_following_lines_become_the_caption(self):
+        html = render_block("![Alt](/static/img/posts/a.png)\n*My* caption")
+        self.assertIn("<figcaption><em>My</em> caption</figcaption>", html)
+
+    def test_alt_text_is_escaped(self):
+        html = render_block('![x" onerror="y <b>](/static/img/posts/a.webp)')
+        self.assertIn('alt="x&quot; onerror=&quot;y &lt;b&gt;"', html)
+        self.assertNotIn('onerror="', html)
+
+    def test_unsafe_sources_are_not_embedded(self):
+        for src in (
+            "https://evil.example/a.webp",
+            "//evil.example/a.webp",
+            "/static/img/posts/../secret.webp",
+            "/static/img/posts/sub/a.webp",
+            "/static/img/heroes/a.webp",
+            "/static/img/posts/a.svg",
+            "javascript:alert(1)",
+        ):
+            with self.subTest(src=src):
+                self.assertNotIn("<img", render_block(f"![x]({src})"))
+
+    def test_image_inside_a_paragraph_is_not_a_figure(self):
+        self.assertNotIn("<figure", render_block("Text ![x](/static/img/posts/a.webp)"))
+
+
 class RenderBodyTests(unittest.TestCase):
     def test_blocks_render_in_order(self):
         self.assertEqual(
